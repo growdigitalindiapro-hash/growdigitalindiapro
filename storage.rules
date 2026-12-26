@@ -1,0 +1,41 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidImage() {
+      return request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    function isValidInvoice() {
+      return request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    match /{imageFolder}/{uid}/{imageId} {
+      allow get: if imageFolder in ['business-images', 'product-images']
+        || (imageFolder == 'profile-images' && (isOwner(uid) || isAdmin()));
+      allow list: if false;
+      allow create, update: if imageFolder in ['profile-images', 'business-images', 'product-images']
+        && (isOwner(uid) || isAdmin())
+        && isValidImage();
+      allow delete: if imageFolder in ['profile-images', 'business-images', 'product-images']
+        && (isOwner(uid) || isAdmin());
+    }
+
+    match /seller-invoices/{sellerId}/{invoiceId} {
+      allow get: if isOwner(sellerId) || isAdmin();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidInvoice();
+      allow delete: if isAdmin();
+    }
+  }
+}

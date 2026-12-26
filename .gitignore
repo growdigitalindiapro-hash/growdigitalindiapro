@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.vercel/
+out/
+coverage/
+.env*
+!.env.local.example
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.pem
